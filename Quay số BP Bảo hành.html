@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quay Số Golden Premium — Quay từ Khuyến Khích đến Đặc Biệt</title>
+<style>
+  /* ---------- Reset & Body ---------- */
+  :root{
+    --gold1:#ffd66a;
+    --gold2:#ffb800;
+    --dark:#0b0610;
+    --panel:#1a1208;
+    --led-bg:#0f0f0f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Poppins", "Segoe UI", Arial, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #604200 0%, #000000 55%);
+    color:#fff;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:24px;
+  }
+  h1{font-size:36px;color:var(--gold1);text-align:center;margin:0 0 6px 0;text-shadow:0 4px 24px rgba(255,180,0,0.2)}
+  #subtitle{ text-align:center;color: #ffe9b1; margin-bottom: 18px; font-size:14px }
+
+  /* ---------- Stage panel ---------- */
+  .stage{
+    width:100%;
+    max-width:1100px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:20px;
+    align-items:start;
+  }
+
+  .panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12));
+    border-radius:16px;
+    padding:22px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 2px 12px rgba(255,200,80,0.02);
+  }
+
+  /* ---------- Wheel / LED display ---------- */
+  .wheel-wrap{ display:flex; flex-direction:column; align-items:center; gap:12px }
+  #prizeName{ font-size:20px; color:var(--gold1); text-shadow:0 6px 18px rgba(255,180,0,0.12); margin:0; }
+  .led-row{
+    display:flex;
+    gap:12px;
+    margin-top:18px;
+    margin-bottom:18px;
+  }
+  .digit{
+    width:78px;
+    height:120px;
+    border-radius:12px;
+    background: linear-gradient(180deg,#151515, #0f0f0f);
+    border: 2px solid rgba(255,200,60,0.06);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-family: 'Consolas', monospace;
+    font-size:64px;
+    color:var(--gold1);
+    text-shadow:
+      0 2px 0 rgba(0,0,0,0.8),
+      0 6px 24px rgba(255,200,0,0.12),
+      0 0 18px rgba(255,215,90,0.12);
+    box-shadow: 0 6px 30px rgba(0,0,0,0.6), inset 0 0 28px rgba(255,210,90,0.03);
+    transform-origin:center;
+    transition: transform 140ms cubic-bezier(.2,.9,.3,1), box-shadow 140ms;
+  }
+  .digit.pop{
+    transform: translateY(-8px) scale(1.18);
+    box-shadow: 0 18px 60px rgba(255,200,0,0.14);
+  }
+  /* LED segments more "digital" */
+  .digit::after{
+    content:'';
+    position:absolute;
+    pointer-events:none;
+    width:68px;height:108px;border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0));
+    mix-blend-mode: overlay;
+  }
+
+  /* ---------- Buttons ---------- */
+  .controls{ display:flex; gap:12px; align-items:center; justify-content:center; margin-top:6px }
+  button{
+    background: linear-gradient(180deg,var(--gold1),var(--gold2));
+    color:#080808; border:none; padding:12px 18px; font-size:16px; border-radius:10px;
+    box-shadow: 0 8px 30px rgba(255,170,0,0.12);
+    cursor:pointer; font-weight:700;
+  }
+  button:disabled{ opacity:0.5; cursor:not-allowed }
+
+  /* ---------- Right column: winners list ---------- */
+  .winners-title{ font-size:18px; color:#ffe7a6; margin-bottom:8px }
+  .winners-list{ max-height:520px; overflow:auto; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.06)); padding:12px; border-radius:10px }
+  .winner-item{ display:flex; gap:10px; align-items:center; padding:8px; border-bottom:1px dashed rgba(255,255,255,0.03) }
+  .winner-rank{ min-width:120px; color:#ffd66a; font-weight:800 }
+  .winner-info{ flex:1; text-align:left }
+  .small-muted{ font-size:12px; color:#d7c6a1 }
+
+  /* ---------- Fireworks canvas ---------- */
+  #fxCanvas{
+    position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:9999;
+  }
+
+  /* Responsive */
+  @media(max-width:1000px){
+    .stage{ grid-template-columns: 1fr; }
+    .digit{ width:60px; height:92px; font-size:48px; }
+  }
+
+</style>
+</head>
+<body>
+
+  <h1>🎉 QUAY SỐ GOLDEN PREMIUM BỘ PHẬN BẢO HÀNH</h1>
+  <div id="subtitle">Quay bắt đầu từ Giải Khuyến Khích → Giải Đặc Biệt. Mỗi mã chỉ trúng 1 lần.</div>
+
+  <div class="stage">
+    <!-- Left: Wheel & controls -->
+    <div class="panel wheel-wrap">
+      <div id="prizeName">Giải Khuyến Khích</div>
+
+      <div class="led-row" id="ledRow" aria-hidden="true">
+        <div class="digit" id="d4">0</div>
+        <div class="digit" id="d3">0</div>
+        <div class="digit" id="d2">0</div>
+        <div class="digit" id="d1">0</div>
+        <div class="digit" id="d0">0</div>
+      </div>
+
+      <div class="controls">
+        <button id="btnStart">🔔 BẮT ĐẦU QUAY</button>
+        <button id="btnAuto" title="Quay tự động hết các giải">▶ TỰ ĐỘNG</button>
+        <button id="btnReset" title="Reset danh sách trúng">⟲ RESET</button>
+      </div>
+
+      <div id="resultBox" style="margin-top:18px; color:#fff; font-weight:700;"></div>
+    </div>
+
+    <!-- Right: Winners list -->
+    <div class="panel">
+      <div class="winners-title">Danh sách trúng thưởng (theo thứ tự)</div>
+      <div class="winners-list" id="winnersList">
+        <div class="small-muted">Chưa có ai trúng — bắt đầu quay để cập nhật.</div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <button id="exportCsv">📥 Xuất CSV</button>
+        <button id="toggleSound">🔊 Bật âm thanh</button>
+      </div>
+      <div style="margin-top:8px;" class="small-muted">Bạn có thể dán dữ liệu nhân viên vào mảng <code>employees</code> trong mã (dưới).</div>
+    </div>
+  </div>
+
+  <canvas id="fxCanvas"></canvas>
+
+<script>
+/* ======================
+   Dán danh sách nhân viên vào mảng `employees` dưới đây
+   Mỗi object cần: { stt:number, ma:string, ten:string, mcc: '5-số', bp:string }
+   Ví dụ:
+   { stt:1, ma:"MM00100074", ten:"Dương Thanh Bình", mcc:"00074", bp:"Phòng Bảo hành" }
+   ====================== */
+
+const employees = [
+	{ stt: 1, ma: "MM00100074", ten: "Dương Thanh Bình", mcc:"00074", bp:"Phòng Bảo hành" },
+    { stt: 2, ma: "MM00102159", ten: "Tạ Thanh Tùng", mcc: "02159", bp: "Phòng Bảo hành" },
+    { stt: 3, ma: "MM00103073", ten: "Nguyễn Văn Nghĩa", mcc: "03073", bp: "Phòng Bảo hành" },
+    { stt: 4, ma: "MM00104489", ten: "Nguyễn Văn Đức", mcc: "04489", bp: "Phòng Bảo hành" },
+    { stt: 5, ma: "MM00109578", ten: "Trần Văn Huấn", mcc: "09578", bp: "Phòng Bảo hành" },
+    { stt: 6, ma: "MM00111921", ten: "Trần Văn Khanh", mcc: "11921", bp: "Phòng Bảo hành" },
+    { stt: 7, ma: "MM00116101", ten: "Nguyễn Văn Khanh", mcc: "16101", bp: "Phòng Bảo hành" },
+    { stt: 8, ma: "MM00124721", ten: "Nguyễn Thị Thanh Huyền", mcc: "24721", bp: "Phòng Bảo hành" },
+    { stt: 9, ma: "MM00125079", ten: "Ngô Hoài Đức", mcc: "25079", bp: "Phòng Bảo hành" },
+    { stt: 10, ma: "MM00130241", ten: "Nguyễn Công Đức", mcc: "30241", bp: "Phòng Bảo hành" },
+    { stt: 11, ma: "MM00131007", ten: "Đỗ Huyền Thanh", mcc: "31007", bp: "Phòng Bảo hành" },
+    { stt: 12, ma: "MM00132058", ten: "Nguyễn Xuân Thịnh", mcc: "32058", bp: "Phòng Bảo hành" },
+    { stt: 13, ma: "MM00132634", ten: "Nguyễn Tiến Huấn", mcc: "32634", bp: "Phòng Bảo hành" },
+    { stt: 14, ma: "MM00132960", ten: "Trương Hoàng Anh", mcc: "32960", bp: "Phòng Bảo hành" },
+    { stt: 15, ma: "MM00133206", ten: "Nguyễn Quốc Hùng", mcc: "33206", bp: "Phòng Bảo hành" },
+    { stt: 16, ma: "MM00133364", ten: "Phạm Duy Cử", mcc: "33364", bp: "Phòng Bảo hành" },
+    { stt: 17, ma: "MM00133434", ten: "Phạm Minh Thư", mcc: "33434", bp: "Phòng Bảo hành" },
+    { stt: 18, ma: "MM00133742", ten: "Trần Tiến Anh", mcc: "33742", bp: "Phòng Bảo hành" },
+    { stt: 19, ma: "MM00133838", ten: "Nguyễn Xuân Thư", mcc: "33838", bp: "Phòng Bảo hành" },
+    { stt: 20, ma: "MM00134093", ten: "Nguyễn Tiến Luận", mcc: "34093", bp: "Phòng Bảo hành" },
+    { stt: 21, ma: "MM00134257", ten: "Cao Thị Thanh Hiền", mcc: "34257", bp: "Phòng Bảo hành" },
+    { stt: 22, ma: "MM00134265", ten: "Nguyễn Thị Huệ", mcc: "34265", bp: "Phòng Bảo hành" },
+    { stt: 23, ma: "MM00134454", ten: "Trần Thanh Phương", mcc: "34454", bp: "Phòng Bảo hành" },
+    { stt: 24, ma: "MM00134552", ten: "Nguyễn Văn Dương", mcc: "34552", bp: "Phòng Bảo hành" },
+    { stt: 25, ma: "MM00134575", ten: "Nguyễn Phương Anh", mcc: "34575", bp: "Phòng Bảo hành" },
+    { stt: 26, ma: "MM00134588", ten: "Mai Văn Dũng", mcc: "34588", bp: "Phòng Bảo hành" },
+    { stt: 27, ma: "MM00134646", ten: "Ngô Đăng Khu", mcc: "34646", bp: "Phòng Bảo hành" },
+];
+
+/* ======================
+   Prize order: from low -> high
+   ====================== */
+const prizeConfig = [
+  { key:'encourage', label:'Giải Khuyến Khích', count:5 },
+  { key:'third', label:'Giải Ba', count:3 },
+  { key:'second', label:'Giải Nhì', count:2 },
+  { key:'first', label:'Giải Nhất', count:1 },
+  { key:'special', label:'Giải Đặc Biệt', count:1 }
+];
+
+/* ========== State ========== */
+let remaining = [...employees]; // những người chưa trúng
+let winners = { encourage:[], third:[], second:[], first:[], special:[] };
+let prizeIndex = 0;
+let prizeRemaining = prizeConfig[0].count;
+let autoMode = false;
+let soundOn = false;
+
+/* ========== Elements ========== */
+const digits = [
+  document.getElementById('d0'),
+  document.getElementById('d1'),
+  document.getElementById('d2'),
+  document.getElementById('d3'),
+  document.getElementById('d4')
+]; // d0 is rightmost
+const prizeNameEl = document.getElementById('prizeName');
+const btnStart = document.getElementById('btnStart');
+const btnAuto = document.getElementById('btnAuto');
+const btnReset = document.getElementById('btnReset');
+const resultBox = document.getElementById('resultBox');
+const winnersList = document.getElementById('winnersList');
+const fxCanvas = document.getElementById('fxCanvas');
+const exportCsvBtn = document.getElementById('exportCsv');
+const toggleSoundBtn = document.getElementById('toggleSound');
+
+fxCanvas.width = window.innerWidth;
+fxCanvas.height = window.innerHeight;
+window.addEventListener('resize', ()=>{ fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; });
+
+/* ========== Sound (optional) ========== */
+const audioTick = new Audio();
+audioTick.src = ''; // you can set a small tick mp3 data url if desired
+function playTick(){ if(soundOn) try{ audioTick.currentTime=0; audioTick.play(); }catch(e){} }
+
+/* ========== Helper: pick random from remaining ========== */
+function pickRandomFromRemaining(){
+  if(remaining.length === 0) return null;
+  const idx = Math.floor(Math.random()*remaining.length);
+  return remaining.splice(idx,1)[0]; // returns array [obj]; splice removes
+}
+
+/* But for animation, better to pick winner first (so final digits correspond to a real person) */
+function pickWinnerButNotRemove(){
+  if(remaining.length === 0) return null;
+  const idx = Math.floor(Math.random()*remaining.length);
+  return remaining[idx];
+}
+
+/* ========== Digit animation: right->left locking ========== */
+/*
+  Approach:
+  - Choose a winner W (not removed yet)
+  - Animate digits from rightmost to leftmost:
+      for pos = 0..4:
+        loop random digits for some time (duration per digit increases)
+        then lock digit to W.mcc[pos]
+  - At the end, remove W from remaining, push to winners, show confetti
+*/
+
+function animateToWinner(winner, onComplete){
+  // winner.mcc is 5-char string
+  const target = winner.mcc.toString().padStart(5,'0').split('').reverse(); // reversed array for positions 0..4
+  // durations & delays (ms)
+  const baseSpeed = 60; // tick per digit
+  const lockDelays = [600, 900, 1200, 1500, 1800]; // when each digit locks
+  // We'll use setInterval to update visible digits; lock them at specified times
+  const startTime = Date.now();
+  const locked = [false,false,false,false,false];
+
+  const interval = setInterval(()=>{
+    const now = Date.now();
+    for(let pos=0; pos<5; pos++){
+      if(locked[pos]) continue;
+      // show random digit rapidly
+      if((now - startTime) % (Math.max(30, baseSpeed - pos*6)) < 30){
+        const r = Math.floor(Math.random()*10);
+        digits[pos].innerText = r;
+        digits[pos].classList.add('pop'); playTick();
+        setTimeout(()=>digits[pos].classList.remove('pop'),120);
+      }
+      // if passed lockDelays[pos], lock to target
+      if(now - startTime >= lockDelays[pos]){
+        locked[pos] = true;
+        digits[pos].innerText = target[pos];
+        // pop effect
+        digits[pos].classList.add('pop');
+        setTimeout(()=>digits[pos].classList.remove('pop'),320);
+      }
+    }
+
+    // if all locked -> finish
+    if(locked.every(v=>v)){
+      clearInterval(interval);
+      // small pause then callback
+      setTimeout(()=>onComplete(), 250);
+    }
+
+  }, 30);
+}
+
+/* ========== Confetti fireworks ========== */
+function fireworksBurst(x, y){
+  const ctx = fxCanvas.getContext('2d');
+  const particles = [];
+  const colors = ['#ffd66a','#ffb84d','#ffef9b','#ffd1a6','#fff2d1'];
+
+  for(let i=0;i<120;i++){
+    particles.push({
+      x:x,
+      y:y,
+      vx:(Math.random()-0.5)*8,
+      vy:(Math.random()-0.9)*-6,
+      life:Math.random()*80+40,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      size: Math.random()*3+1
+    });
+  }
+  let t = 0;
+  function frame(){
+    t++;
+    ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+    let alive = false;
+    for(const p of particles){
+      if(p.life>0){
+        alive=true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12; // gravity
+        p.life--;
+        ctx.beginPath();
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life/120);
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    if(alive) requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  }
+  frame();
+}
+
+/* ========== Update UI: winners list & prize label ========== */
+function renderWinners(){
+  const list = [];
+  // push by prize order
+  for(const pc of prizeConfig){
+    const arr = winners[pc.key] || [];
+    if(arr.length===0){
+      list.push(`<div class="winner-item"><div class="winner-rank">${pc.label}</div><div class="winner-info small-muted">—</div></div>`);
+    } else {
+      for(const w of arr){
+        list.push(`<div class="winner-item"><div class="winner-rank">${pc.label}</div><div class="winner-info"><div style="font-weight:800">${w.ten}</div><div class="small-muted">${w.ma} · ${w.bp}</div></div></div>`);
+      }
+    }
+  }
+  winnersList.innerHTML = list.join('');
+}
+
+/* ========== Core: run one draw ========== */
+let running = false;
+function runOneDraw(auto=false){
+  if(running) return;
+  if(remaining.length === 0){
+    alert('Hết nhân viên để quay!');
+    return;
+  }
+  running = true;
+  document.getElementById('resultBox').innerText = '';
+  // pick a winner candidate (we will lock digits to this person's mcc)
+  const idx = Math.floor(Math.random()*remaining.length);
+  const winnerCandidate = remaining[idx];
+
+  // animate digits to this winner
+  animateToWinner(winnerCandidate, ()=>{
+    // Remove selected winner from remaining (find by mcc)
+    const removeIdx = remaining.findIndex(e=>e.mcc === winnerCandidate.mcc);
+    if(removeIdx !== -1) remaining.splice(removeIdx,1);
+    // push to proper prize bucket
+    const prizeKey = prizeConfig[prizeIndex].key;
+    winners[prizeKey].push(winnerCandidate);
+    // show result
+    document.getElementById('resultBox').innerHTML = `🎉 <span style="font-weight:900">${winnerCandidate.ten}</span> — <span class="small-muted">${winnerCandidate.ma}</span>`;
+    renderWinners();
+    // confetti at center
+    fireworksBurst(window.innerWidth*0.5, window.innerHeight*0.3);
+    // audio cue (optional)
+    // play sound here if provided
+
+    // advance prize counters
+    prizeRemaining--;
+    if(prizeRemaining <= 0){
+      prizeIndex++;
+      if(prizeIndex < prizeConfig.length){
+        prizeRemaining = prizeConfig[prizeIndex].count;
+        prizeNameEl.innerText = prizeConfig[prizeIndex].label;
+      } else {
+        prizeNameEl.innerText = 'Hoàn thành';
+        // if auto mode, stop
+        autoMode = false;
+        btnAuto.innerText = '▶ TỰ ĐỘNG';
+      }
+    }
+    running = false;
+
+    // if auto mode still on and prizes remain, schedule next draw
+    if(auto && autoMode && prizeIndex < prizeConfig.length){
+      setTimeout(()=> runOneDraw(true), 1200); // small delay to enjoy confetti
+    }
+  });
+}
+
+/* ========== Buttons ========== */
+btnStart.addEventListener('click', ()=> runOneDraw(false));
+btnAuto.addEventListener('click', ()=>{
+  autoMode = !autoMode;
+  btnAuto.innerText = autoMode ? '⏸ DỪNG TỰ ĐỘNG' : '▶ TỰ ĐỘNG';
+  if(autoMode) runOneDraw(true);
+});
+btnReset.addEventListener('click', ()=>{
+  if(!confirm('Reset sẽ xóa toàn bộ danh sách trúng và trả nhân viên về trạng thái chưa trúng. Bạn có chắc?')) return;
+  remaining = [...employees];
+  winners = { encourage:[], third:[], second:[], first:[], special:[] };
+  prizeIndex = 0;
+  prizeRemaining = prizeConfig[0].count;
+  prizeNameEl.innerText = prizeConfig[0].label;
+  document.getElementById('resultBox').innerText = '';
+  renderWinners();
+});
+exportCsvBtn.addEventListener('click', ()=>{
+  // build CSV from winners in order with fields: prize, stt, ma, ten, mcc, bp
+  const rows = [['prize','stt','ma','ten','mcc','bp','timestamp']];
+  for(const pc of prizeConfig){
+    const arr = winners[pc.key] || [];
+    for(const w of arr){
+      rows.push([pc.label, w.stt || '', w.ma || '', w.ten || '', w.mcc || '', w.bp || '', new Date().toISOString()]);
+    }
+  }
+  const csv = rows.map(r=> r.map(c=> `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'winners.csv';
+  a.click();
+});
+toggleSoundBtn.addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  toggleSoundBtn.innerText = soundOn ? '🔇 Tắt âm thanh' : '🔊 Bật âm thanh';
+});
+
+/* Init UI */
+prizeNameEl.innerText = prizeConfig[0].label;
+renderWinners();
+
+/* Accessibility: allow spacebar to start/pause */
+window.addEventListener('keydown', (e)=>{
+  if(e.code === 'Space'){ e.preventDefault(); if(!running) runOneDraw(false); }
+});
+
+</script>
+</body>
+</html>
